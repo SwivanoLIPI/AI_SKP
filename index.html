@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Penilaian Kinerja AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        .upload-box {
+            border: 2px dashed #d1d5db;
+            transition: all 0.3s ease;
+        }
+        .upload-box.dragover {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+        .upload-box input[type="file"] {
+            display: none;
+        }
+        .score-circle {
+            width: 160px;
+            height: 160px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: conic-gradient(#10b981 var(--p, 0%), #e5e7eb 0);
+            transition: --p 1.5s ease-in-out;
+        }
+        @property --p {
+            syntax: '<number>';
+            inherits: true;
+            initial-value: 0;
+        }
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 4px solid #3498db;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="container mx-auto p-4 sm:p-8">
+        <div class="bg-white rounded-2xl shadow-xl p-6 md:p-10 w-full max-w-4xl mx-auto">
+
+            <!-- PAGE: LOGIN -->
+            <div id="loginPage" class="page active">
+                <div class="text-center">
+                    <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">Selamat Datang</h1>
+                    <p class="text-gray-600 mt-2">Masuk untuk memulai penilaian kinerja.</p>
+                    <div class="mt-8 max-w-sm mx-auto space-y-4">
+                        <div>
+                            <label for="username" class="block text-sm font-medium text-gray-700 mb-1 text-left">Nama Pengguna</label>
+                            <input type="text" id="username" placeholder="user atau admin" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <div>
+                            <label for="password" class="block text-sm font-medium text-gray-700 mb-1 text-left">Password</label>
+                            <input type="password" id="password" placeholder="password: admin" class="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:ring-blue-500 focus:border-blue-500">
+                        </div>
+                        <button id="loginBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg">Masuk</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PAGE: INPUT TARGET -->
+            <div id="targetInputPage" class="page">
+                <div class="text-center mb-8">
+                    <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">Input Target Kinerja 🎯</h1>
+                    <p class="text-gray-600 mt-2">Tuliskan target pekerjaan yang harus dicapai.</p>
+                </div>
+                <div class="space-y-6">
+                    <div>
+                        <label for="targetDescription" class="block text-sm font-medium text-gray-700">Deskripsi Target</label>
+                        <textarea id="targetDescription" rows="4" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" placeholder="Contoh: Bersihkan taman dari semua sampah dan daun kering sehingga terlihat rapi dan asri."></textarea>
+                    </div>
+                    <button id="setTargetBtn" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-6 rounded-lg disabled:bg-gray-400" disabled>Atur Target & Lanjut</button>
+                </div>
+            </div>
+
+            <!-- PAGE: INPUT KONDISI AWAL -->
+            <div id="inputAwalPage" class="page">
+                <div class="text-center mb-8">
+                    <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">Input Kondisi Awal</h1>
+                    <p class="text-gray-600 mt-2">Unggah foto dan deskripsi kondisi sebelum pekerjaan dimulai.</p>
+                </div>
+                <div class="space-y-6">
+                    <div id="beforeUploadBox" class="upload-box p-6 rounded-lg text-center cursor-pointer">
+                        <input type="file" id="beforeUploadInput" accept="image/*">
+                        <img id="beforePreview" class="hidden w-full h-48 object-cover rounded-md mb-4" alt="Sebelum">
+                        <div id="beforePlaceholder"><h3 class="text-sm font-semibold">Unggah Foto Sebelum Dikerjakan</h3></div>
+                    </div>
+                    <div>
+                        <label for="beforeDescription" class="block text-sm font-medium text-gray-700">Deskripsikan Kondisi Awal</label>
+                        <textarea id="beforeDescription" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" placeholder="Jelaskan kondisi pada foto 'sebelum' secara singkat."></textarea>
+                    </div>
+                    <button id="goToOutputBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg disabled:bg-gray-400" disabled>Lanjut ke Input Hasil</button>
+                </div>
+            </div>
+
+            <!-- PAGE: OUTPUT HASIL KERJA -->
+            <div id="outputHasilPage" class="page">
+                <div class="text-center mb-8">
+                    <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">Output Hasil Kerja 📤</h1>
+                    <p class="text-gray-600 mt-2">Unggah foto dan penjelasan hasil pekerjaan Anda.</p>
+                </div>
+                <div class="space-y-6">
+                    <div id="afterUploadBox" class="upload-box p-6 rounded-lg text-center cursor-pointer">
+                        <input type="file" id="afterUploadInput" accept="image/*">
+                        <img id="afterPreview" class="hidden w-full h-48 object-cover rounded-md mb-4" alt="Sesudah">
+                        <div id="afterPlaceholder"><h3 class="text-sm font-semibold">Unggah Foto Setelah Dikerjakan</h3></div>
+                    </div>
+                    <div>
+                        <label for="afterDescription" class="block text-sm font-medium text-gray-700">Jelaskan Hasil Pekerjaan</label>
+                        <textarea id="afterDescription" rows="3" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm" placeholder="Jelaskan perubahan yang telah Anda lakukan."></textarea>
+                    </div>
+                    <button id="submitWorkBtn" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-lg disabled:bg-gray-400">Nilai Pekerjaan Saya</button>
+                </div>
+            </div>
+
+            <!-- PAGE: ASSESSMENT (Loading/Intermediate) -->
+            <div id="assessmentPage" class="page">
+                <div id="assessmentLoader" class="text-center py-20">
+                    <div class="loader mx-auto"></div>
+                    <p class="mt-4 text-gray-600">AI sedang menganalisis, mohon tunggu...</p>
+                </div>
+                 <div id="assessment-error-message" class="text-red-500 mt-4 text-center hidden font-medium"></div>
+            </div>
+
+            <!-- PAGE: REKAPAN -->
+            <div id="rekapPage" class="page">
+                <div class="text-center mb-8">
+                    <h1 class="text-3xl sm:text-4xl font-bold text-gray-900">Rekapan Penilaian Kinerja 📋</h1>
+                    <p class="text-gray-600 mt-2">Ringkasan lengkap dari semua pekerjaan yang telah dinilai.</p>
+                </div>
+                <div id="rekapListContainer" class="space-y-8">
+                    <!-- Data rekapan akan dimasukkan di sini oleh JavaScript -->
+                </div>
+                <div class="mt-8 text-center">
+                    <button id="startNewBtn" class="w-full max-w-xs mx-auto bg-gray-600 hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-lg">Mulai Penilaian Baru</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const GEMINI_API_KEY = "_";
+
+        // --- State Aplikasi ---
+        let currentUserRole = null;
+        let allAssessments = []; // Array untuk menyimpan semua laporan
+        let currentTargetDescription = '';
+        let currentBeforeWorkImageData = null;
+        let currentBeforeWorkDescription = '';
+        let currentAfterWorkImageData = null;
+        let currentAfterWorkDescription = '';
+
+        // --- DOM Elements ---
+        const pages = document.querySelectorAll('.page');
+        const loginBtn = document.getElementById('loginBtn');
+        const setTargetBtn = document.getElementById('setTargetBtn');
+        const goToOutputBtn = document.getElementById('goToOutputBtn');
+        const submitWorkBtn = document.getElementById('submitWorkBtn');
+        const startNewBtn = document.getElementById('startNewBtn');
+        const targetDescriptionInput = document.getElementById('targetDescription');
+        const beforeDescriptionInput = document.getElementById('beforeDescription');
+        const afterDescriptionInput = document.getElementById('afterDescription');
+
+        // --- Navigasi ---
+        function showPage(pageId) {
+            pages.forEach(page => page.classList.toggle('active', page.id === pageId));
+        }
+
+        loginBtn.addEventListener('click', () => {
+            const username = document.getElementById('username').value.toLowerCase();
+            const password = document.getElementById('password').value.toLowerCase();
+            if (username === 'admin' && password === 'admin') {
+                currentUserRole = 'admin';
+                showPage('targetInputPage');
+            } else if (username === 'user' && password === 'admin') {
+                currentUserRole = 'user';
+                showPage('targetInputPage');
+            } else {
+                alert('Username atau password salah.');
+            }
+        });
+
+        targetDescriptionInput.addEventListener('input', () => {
+            setTargetBtn.disabled = targetDescriptionInput.value.trim() === '';
+        });
+
+        setTargetBtn.addEventListener('click', () => {
+            currentTargetDescription = targetDescriptionInput.value;
+            showPage('inputAwalPage');
+        });
+        
+        goToOutputBtn.addEventListener('click', () => showPage('outputHasilPage'));
+        
+        startNewBtn.addEventListener('click', () => {
+            // Reset form input untuk penilaian baru
+            currentTargetDescription = ''; 
+            currentBeforeWorkImageData = null;
+            currentBeforeWorkDescription = ''; 
+            currentAfterWorkImageData = null; 
+            currentAfterWorkDescription = '';
+            
+            // Reset UI
+            targetDescriptionInput.value = '';
+            beforeDescriptionInput.value = '';
+            afterDescriptionInput.value = '';
+            ['beforePreview', 'afterPreview'].forEach(id => {
+                const preview = document.getElementById(id);
+                const placeholder = document.getElementById(id.replace('Preview', 'Placeholder'));
+                if(preview && placeholder) {
+                    preview.src = '#';
+                    preview.classList.add('hidden');
+                    placeholder.classList.remove('hidden');
+                }
+            });
+            
+            setTargetBtn.disabled = true;
+            goToOutputBtn.disabled = true;
+            submitWorkBtn.disabled = true;
+            showPage('targetInputPage');
+        });
+
+        // --- Logika Unggah & Validasi ---
+        function setupUploadHandler(inputId, previewId, placeholderId, callback) {
+            const input = document.getElementById(inputId);
+            const preview = document.getElementById(previewId);
+            const placeholder = document.getElementById(placeholderId);
+            const box = placeholder.parentElement;
+
+            box.addEventListener('click', () => input.click());
+            input.addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    preview.src = event.target.result;
+                    preview.classList.remove('hidden');
+                    placeholder.classList.add('hidden');
+                    callback(event.target.result);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        setupUploadHandler('beforeUploadInput', 'beforePreview', 'beforePlaceholder', data => {
+            currentBeforeWorkImageData = data;
+            checkInputAwalReady();
+        });
+        beforeDescriptionInput.addEventListener('input', () => {
+            currentBeforeWorkDescription = beforeDescriptionInput.value;
+            checkInputAwalReady();
+        });
+        
+        setupUploadHandler('afterUploadInput', 'afterPreview', 'afterPlaceholder', data => {
+            currentAfterWorkImageData = data;
+            checkOutputHasilReady();
+        });
+        afterDescriptionInput.addEventListener('input', () => {
+            currentAfterWorkDescription = afterDescriptionInput.value;
+            checkOutputHasilReady();
+        });
+
+        function checkInputAwalReady() {
+            goToOutputBtn.disabled = !(currentBeforeWorkImageData && currentBeforeWorkDescription.trim() !== '');
+        }
+        function checkOutputHasilReady() {
+            submitWorkBtn.disabled = !(currentAfterWorkImageData && currentAfterWorkDescription.trim() !== '');
+        }
+
+        // --- Logika Penilaian ---
+        submitWorkBtn.addEventListener('click', async () => {
+            showPage('assessmentPage');
+            const loader = document.getElementById('assessmentLoader');
+            const errorMsg = document.getElementById('assessment-error-message');
+            
+            loader.style.display = 'block';
+            errorMsg.classList.add('hidden');
+
+            try {
+                const imageResult = await callImageGeminiAPI(currentBeforeWorkImageData, currentAfterWorkImageData, currentTargetDescription, currentBeforeWorkDescription, currentAfterWorkDescription);
+                
+                // Simpan hasil penilaian ke dalam array
+                const newAssessment = {
+                    targetDescription: currentTargetDescription,
+                    beforeWorkImageData: currentBeforeWorkImageData,
+                    beforeWorkDescription: currentBeforeWorkDescription,
+                    afterWorkImageData: currentAfterWorkImageData,
+                    afterWorkDescription: currentAfterWorkDescription,
+                    score: Math.round(imageResult.score),
+                    reasoning: imageResult.reasoning
+                };
+                allAssessments.push(newAssessment);
+
+                // Tampilkan halaman rekapan
+                populateRekapPage();
+                showPage('rekapPage');
+
+            } catch (error) {
+                console.error("Assessment Error:", error);
+                errorMsg.textContent = `Terjadi kesalahan: ${error.message}`;
+                errorMsg.classList.remove('hidden');
+                // Beri tombol untuk kembali
+                loader.innerHTML += `<button onclick="showPage('outputHasilPage')" class="mt-4 bg-blue-500 text-white p-2 rounded">Coba Lagi</button>`;
+            }
+        });
+
+        function populateRekapPage() {
+            const container = document.getElementById('rekapListContainer');
+            container.innerHTML = ''; // Kosongkan kontainer
+
+            if (allAssessments.length === 0) {
+                container.innerHTML = '<p class="text-center text-gray-500">Belum ada penilaian yang disimpan.</p>';
+                return;
+            }
+
+            // Tampilkan dari yang terbaru
+            [...allAssessments].reverse().forEach((assessment, index) => {
+                const rekapCard = `
+                    <div class="border rounded-lg p-6 shadow-sm">
+                        <div class="mb-4 p-3 bg-blue-50 border-l-4 border-blue-500">
+                            <h4 class="font-bold">Target Pekerjaan #${allAssessments.length - index}:</h4>
+                            <p class="text-gray-700">${assessment.targetDescription}</p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <h3 class="font-bold text-lg">Kondisi Awal</h3>
+                                <img src="${assessment.beforeWorkImageData}" class="rounded-lg shadow-md w-full mt-2">
+                                <p class="mt-2 p-2 bg-gray-50 rounded-md border text-sm">${assessment.beforeWorkDescription}</p>
+                            </div>
+                            <div>
+                                <h3 class="font-bold text-lg">Hasil Akhir</h3>
+                                <img src="${assessment.afterWorkImageData}" class="rounded-lg shadow-md w-full mt-2">
+                                <p class="mt-2 p-2 bg-gray-50 rounded-md border text-sm">${assessment.afterWorkDescription}</p>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <h3 class="font-bold text-lg text-center">Hasil Penilaian AI</h3>
+                            <div class="mt-2 p-4 bg-blue-50 border border-blue-200 rounded-lg flex items-center gap-6">
+                                <p class="text-5xl font-bold">${assessment.score}%</p>
+                                <p class="italic">"${assessment.reasoning}"</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += rekapCard;
+            });
+        }
+
+        // --- Fungsi API ---
+        async function fetchWithBackoff(url, options, maxRetries = 3) {
+            let delay = 1000;
+            for (let i = 0; i < maxRetries; i++) {
+                const response = await fetch(url, options);
+                if (response.status === 429) {
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    delay *= 2;
+                } else if (!response.ok) {
+                    throw new Error(`Permintaan API gagal (${response.status})`);
+                } else {
+                    return response;
+                }
+            }
+            throw new Error(`Gagal setelah ${maxRetries} kali percobaan karena rate limit.`);
+        }
+
+        async function callImageGeminiAPI(beforeImg, afterImg, targetText, beforeText, afterText) {
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent?key=${GEMINI_API_KEY}`;
+            const beforeImgPart = { inlineData: { mimeType: beforeImg.split(';')[0].split(':')[1], data: beforeImg.split(',')[1] } };
+            const afterImgPart = { inlineData: { mimeType: afterImg.split(';')[0].split(':')[1], data: afterImg.split(',')[1] } };
+
+            const prompt = `
+                TUGAS: Anda adalah seorang manajer penilai kinerja.
+                TARGET PEKERJAAN: "${targetText}"
+                KONDISI AWAL (deskripsi user): "${beforeText}"
+                HASIL AKHIR (deskripsi user): "${afterText}"
+                ANALISIS: Bandingkan gambar 'SEBELUM' dan 'SESUDAH'. Nilai sejauh mana perubahan dari 'SEBELUM' ke 'SESUDAH' berhasil mencapai 'TARGET PEKERJAAN'. Pertimbangkan juga deskripsi yang diberikan user.
+                OUTPUT: Berikan respons HANYA dalam format JSON yang ketat.
+                FORMAT JSON: {"score": number, "reasoning": "string"}.
+                - 'score' HARUS berupa bilangan bulat (integer) antara 0 (tidak ada perbaikan) dan 100 (target tercapai sempurna).
+                - 'reasoning' adalah satu kalimat singkat yang menjelaskan dasar penilaian Anda.
+            `;
+            const payload = {
+                contents: [{ parts: [
+                    { text: prompt }, 
+                    { text: "Gambar SEBELUM:" }, beforeImgPart, 
+                    { text: "Gambar SESUDAH:" }, afterImgPart
+                ] }],
+                generationConfig: { responseMimeType: "application/json", temperature: 0.1, maxOutputTokens: 1024 }
+            };
+
+            const response = await fetchWithBackoff(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const result = await response.json();
+            if (result.promptFeedback?.blockReason) throw new Error(`Permintaan gambar diblokir: ${result.promptFeedback.blockReason}`);
+            if (!result.candidates?.[0]?.content?.parts?.[0]?.text) throw new Error("AI tidak memberikan respons teks gambar yang valid.");
+            
+            const rawText = result.candidates[0].content.parts[0].text;
+            try {
+                const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+                if (jsonMatch?.[0]) return JSON.parse(jsonMatch[0]);
+                throw new Error("Tidak ada JSON pada respons gambar.");
+            } catch (e) {
+                throw new Error(`Format respons gambar tidak terduga.`);
+            }
+        }
+    </script>
+</body>
+</html>
